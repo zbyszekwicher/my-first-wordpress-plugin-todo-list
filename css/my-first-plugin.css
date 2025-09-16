@@ -1,0 +1,40 @@
+#todo-list {
+    max-width: 800px;
+}
+
+#todo-items {
+    list-style-type: none; /* No bullet points */
+}
+
+#todo-items li {
+    padding: 3px;
+    border-bottom: 1px solid #ddd;
+    cursor: pointer;
+}
+
+#todo-items li:hover {
+    transform: scale(1.01);
+}
+
+li.completed .task-title {
+    text-decoration: line-through;
+    color: #888888;
+}
+
+.discard-button {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    visibility: hidden; /* X button only visible on hover */
+}
+
+.discard-button:hover {
+    font-weight: bold;
+}
+
+#todo-items li:hover .discard-button {
+    visibility: visible;
+}
+

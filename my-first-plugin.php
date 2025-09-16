@@ -6,21 +6,13 @@ Version: 0.1
 Author: Zbigniew Wicher
 */
 
-/*
-define('WP_DEBUG', true);
-define('WP_DEBUG_LOG', false);
-define('WP_DEBUG_DISPLAY', true);
-@ini_set('display_errors', 1);
-*/
-
-
-// Defining constants (like the db table)
+// Defining constants (the name of my table in the database)
 global $wpdb;
 if ( ! defined( 'FIRSTPLUGIN_TASK_TABLE' ) ) {
     define( 'FIRSTPLUGIN_TASK_TABLE', $wpdb->prefix . "todo_list_items" );
 }
 
-// Creating a Task class for later use
+// Creating a Task class for later use (edit: might have been unnecessary)
 class Task {
     public $id;
     public $user_id;
@@ -35,9 +27,9 @@ class Task {
     }
 }
 
-// The todo list, main function of the plugin
+// The todo list, main function of the plugin, activated via a shortcode
 function firstplugin_todo() {
-    // Form, with text field, submit button, and the action hidden field, then an unordered list to display the tasks
+    // Form with text field, submit button, and an unordered list to display the tasks
     $html = '
     <div id="todo-list">
         <form id="todo-form">
@@ -55,7 +47,7 @@ function firstplugin_todo() {
 // Linking a fristplug_todo() to a shortcode that can be embeded on a website
 add_shortcode('todo-list', 'firstplugin_todo');
 
-// Telling WordPress to load my-first-plugin.js file
+// Telling WordPress to load my-first-plugin.js file (the scripts)
 function firstplugin_enqueue_scripts() {
     wp_enqueue_script(
         'firstplugin-javascript', // Handle
@@ -65,12 +57,12 @@ function firstplugin_enqueue_scripts() {
         true // Prevent delay by loading in a footer
     );
 
-    // Making sure my .js file is able to access the data from the form
+    // Making sure my .js file is able to access the data from the form (by creating an object that can be used by the .js file)
     wp_localize_script(
         'firstplugin-javascript',
         'todojs_obj', // The name of javascript object we create
         array( // The data we pass
-            'ajax_url' => admin_url( 'admin-ajax.php' ), // Wordpress AJAX URL (from the admin-ajax.php)
+            'ajax_url' => admin_url( 'admin-ajax.php' ), // Wordpress AJAX URL (Magical?)
             'nonce'    => wp_create_nonce( 'todo_ajax_nonce' ) // A number called once, wordpress security thing, checked for validity
         )
     );
@@ -84,20 +76,19 @@ function firstplugin_enqueue_styles() {
         plugin_dir_url( __FILE__ ) . 'css/my-first-plugin.css', // Path
         array(), // Dependencies
         '1.0', // Version
-        'all' // Media type
     );
 }
 add_action( 'wp_enqueue_scripts', 'firstplugin_enqueue_styles' );
 
-// Server side handler to the javascript code
+// Server side handler to the javascript code of form submition
 function firstplugin_ajax_handle() {
     check_ajax_referer( 'todo_ajax_nonce' ); // Checking if the nonce is correct (Wordpress security)
     
     // Form validation: checking if there is data and if it is not empty string
     if (isset( $_POST['task_title'] ) && !empty( $_POST['task_title'])) {
-        $task_title = sanitize_text_field( $_POST['task_title'] ); // Security step, removing potentially harmful input
+        $task_title = sanitize_text_field( $_POST['task_title'] ); // Security step, removing potentially harmful input (sanitization)
         $user_id = get_current_user_id();
-        // Finally calling the database and storing the new row id, (returning Task object!)
+        // Finally calling the database and recieving the Task object!)
         $newTask = firstplugin_post( $user_id, $task_title );
 
         if ( $newTask ) {
@@ -112,7 +103,7 @@ function firstplugin_ajax_handle() {
 }
 // Adding a hook connecting the action from the js data object with the ajax handle function
 add_action( 'wp_ajax_firstplugin_add_task', 'firstplugin_ajax_handle' );
-add_action( 'wp_ajax_nopriv_firstplugin_add_task', 'firstplugin_ajax_handle' );
+add_action( 'wp_ajax_nopriv_firstplugin_add_task', 'firstplugin_ajax_handle' ); // For non loged users
 
 // Function for posting to the database
 function firstplugin_post( $user_id, $task_title ) {
@@ -131,7 +122,7 @@ function firstplugin_post( $user_id, $task_title ) {
 
     $new_id = $wpdb->insert_id;
     if ( ! $new_id ) {
-        return false; // If something went wrong and there is no new entry
+        return false; // If something went wrong and there is no new db entry
     }
     // Otherwise returning the new Task object
     return new Task( $new_id, $user_id, $task_title );
@@ -145,11 +136,11 @@ function firstplugin_ajax_get_tasks() {
     $tasks = $wpdb->get_results( "SELECT * FROM " . FIRSTPLUGIN_TASK_TABLE . " WHERE user_id = $user_id ORDER BY is_completed DESC, id ASC" ); // ASC and DESC reversed, because later I use prepend instead of append for the newest tasks to appear at the top
 
     if ( $tasks ) {
-        wp_send_json_success( array( 'tasks' => $tasks ) );
+        wp_send_json_success( array( 'tasks' => $tasks ) ); // Success message back to javascript
     } else {
-        wp_send_json_error( array( 'message' => 'no tasks found' ) );
+        wp_send_json_error( array( 'message' => 'no tasks found' ) ); // Error message back to javascript
     }
-    wp_die();
+    wp_die(); // Terminating this particulart process
 }
 add_action( 'wp_ajax_firstplugin_get_tasks', 'firstplugin_ajax_get_tasks' );
 add_action( 'wp_ajax_nopriv_firstplugin_get_tasks', 'firstplugin_ajax_get_tasks' );
@@ -164,17 +155,18 @@ function firstplugin_ajax_delete_task() {
         $result = firstplugin_delete_task( $task_id );
 
         if ($result == true) {
-            wp_send_json_success();
+            wp_send_json_success(); // Success message back to javascript
         } else {
-            wp_send_json_error( array('message' => 'failed to delete task') );
+            wp_send_json_error( array('message' => 'failed to delete task') ); // Error message back to javascript
         }
     } else {
-        wp_send_json_error( array('message' => 'invalid task_id') );
+        wp_send_json_error( array('message' => 'invalid task_id') ); // Error message back to javascript
     }
     wp_die(); // As usual, terminating the process
 }
 add_action( 'wp_ajax_firstplugin_delete_task', 'firstplugin_ajax_delete_task' );
 add_action( 'wp_ajax_nopriv_firstplugin_delete_task', 'firstplugin_ajax_delete_task' );
+
 // Function to delete a task from the database
 function firstplugin_delete_task( $task_id ) {
     global $wpdb;
@@ -191,24 +183,25 @@ function firstplugin_ajax_toggle_task() {
     check_ajax_referer( 'todo_ajax_nonce' ); // Checking if the nonce is correct (Wordpress security)
     // Data validation: checking if there is task_id and if it is not an empty string
     if (isset($_POST['task_id']) && isset($_POST['is_completed'])) {
-        // Making sure that the task_id abd is_completed both have an absolute (positive) int value, as well as assigning them to variables
+        // Making sure that the task_id and is_completed both have an absolute (positive) int value, as well as assigning them to variables
         $task_id = absint( $_POST['task_id'] );
         $is_completed = absint( $_POST['is_completed'] );
         // Calling the function that toogle status
         $result = firstplugin_is_complete_toggle( $task_id, $is_completed );
 
         if ($result !== false) {
-            wp_send_json_success();
+            wp_send_json_success(); // Success message back to javascript
         } else {
-            wp_send_json_error( array('message' => 'failed to update task status') );
+            wp_send_json_error( array('message' => 'failed to update task status') ); // Error message back to javascript
         }
     } else {
-        wp_send_json_error( array('message' => 'invalid data') );
+        wp_send_json_error( array('message' => 'invalid data') ); // Error message back to javascript
     }
-    wp_die();
+    wp_die(); // Just die
 }
 add_action( 'wp_ajax_firstplugin_toggle_task', 'firstplugin_ajax_toggle_task' );
 add_action( 'wp_ajax_nopriv_firstplugin_toggle_task', 'firstplugin_ajax_toggle_task' );
+
 // Function for toggling the completeness of the task in the database
 function firstplugin_is_complete_toggle( $task_id, $is_completed = 1) {
     global $wpdb;
@@ -222,17 +215,13 @@ function firstplugin_is_complete_toggle( $task_id, $is_completed = 1) {
     return $result;
 }
 
-
-
-
-
 // Setup on plugin activation (creating the database table)
 function firstplugin_activate() {
-    // Creating a new table in the site database for storing items of the to do list
     global $wpdb;
     // Defalut character set and collation for the table
     $charset_collate = $wpdb->get_charset_collate();
 
+    // Creating a new table in the site database for storing items of the to do list (if not exists already)
     $sql = "
         CREATE TABLE IF NOT EXISTS" . FIRSTPLUGIN_TASK_TABLE . "(
         id INT NOT NULL AUTO_INCREMENT,
@@ -244,7 +233,7 @@ function firstplugin_activate() {
         ) $charset_collate;
     ";
 
-    // Alternatively could be dbDelta($sql), for automatic updates, but seem not to support foreign keys
+    // Alternatively could be dbDelta($sql), for automatic updates, but seem not to support foreign keys (edit: foreign keys do not seem to be mandatory here)
     $wpdb->query($sql);
 }
 // Adding a hook to an event of plugin activation in wordpress wp_admin

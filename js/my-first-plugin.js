@@ -1,5 +1,4 @@
-// There was an error here "$ is not a function", using the $ parameter and jQuery instead to fix for whole document 
-jQuery(document).ready(function($) {
+jQuery(document).ready(function($) { // There was an error here: "$ is not a function", using the jQuery and the $ parameter instead to fix this for whole document 
 
     // Function that allows to fetch all the tasks (avaliable for the particular user - but this is handled on the server side php)
     function getTasks() {
@@ -8,14 +7,13 @@ jQuery(document).ready(function($) {
             action: 'firstplugin_get_tasks',
             _ajax_nonce: todojs_obj.nonce
         };
-        // The post request. If sucessfull, update the #todo-items unordered list
+        // The post request. If sucessfull, update the #todo-items unordered list (by calling the appendTask())
         $.post(todojs_obj.ajax_url, data, function(response) {
             if (response.success) {
                 const tasks = response.data.tasks;
                 tasks.forEach(task => { appendTask(task) });
             } else {
-                //alert('Error: ' + response.data.message);
-                // Do nothing because it is ok to have no tasks
+                // Do nothing because it is ok to have no tasks yet
             }
         });
     };
@@ -23,7 +21,7 @@ jQuery(document).ready(function($) {
 
     // On form submition (client side, when the button is pressed)
     $('#todo-form').on('submit', function(event) {
-        event.preventDefault(); // No page reload
+        event.preventDefault(); // No page reload, we will handle this by myself
         const taskTitle = $(this).find('input[name="task_title"]').val(); // Getting the task title from the input
 
         const data = {  // Creating a data object, that we will later use in the post request
@@ -32,8 +30,7 @@ jQuery(document).ready(function($) {
             task_title: taskTitle
         };
 
-        // Posting the data object using the URL of ajax_url from admin-ajax.php
-        // (connecting to the server side php ajax handler)
+        // Posting the data object using the URL of ajax_url from admin-ajax.php (connecting to the server side php ajax handler)
         $.post(todojs_obj.ajax_url, data, function(response) {
             if (response.success) {
                 // Adding the new task to the list if the request is successfull
@@ -46,15 +43,15 @@ jQuery(document).ready(function($) {
         });
     });
 
-    // This function adds all the tasks to the #todo-list, after the page is loaded
+    // This function dynamically adds the task to the #todo-list
     function appendTask(task) {
         let taskClass = task.is_completed == "1" ? "completed" : "uncompleted";
         let taskHTML =
-            '<li class="' + taskClass + '" data-task-id="' + task.id + '">' +
+            '<li class="' + taskClass + '" data-task-id="' + task.id + '">' + // Important: data-task-id, instead of id (which is not a good idea to assign automatically)
                 '<span class="task-title">' + task.task_title + '</span>' +
                 '<span class="discard-button">X</span>' +
             '</li>';
-        $('#todo-items').prepend(taskHTML);
+        $('#todo-items').prepend(taskHTML); // Prepend for the new tasks to appear at the top
     }
 
     // Task discard functionality - an event listener on the discard-button class
@@ -83,14 +80,14 @@ jQuery(document).ready(function($) {
     $('#todo-items').on('click', 'li', function() {
         const listItem = $(this);
         const taskId = listItem.data('task-id'); // Getting the data-task-id which is just the id from the database
-        const isCompleted = listItem.hasClass('completed'); // If the task is completed
+        const isCompleted = listItem.hasClass('completed'); // If the task is completed ?
 
         // As usual creating the data object to later use in the post request
         const data = {
             action: 'firstplugin_toggle_task',
             _ajax_nonce: todojs_obj.nonce,
             task_id: taskId,
-            is_completed: isCompleted ? 0 : 1 // Reversed, so that this represents a new value
+            is_completed: isCompleted ? 0 : 1 // Reversed (!), so that this represents a new desired value
         };
         // AJAX post request
         $.post(todojs_obj.ajax_url, data, function(response) {

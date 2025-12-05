@@ -12,4 +12,4 @@ A lightweight and efficient plugin to manage your to-do list directly within you
 
 To display the to-do list, simply insert the following shortcode into a page:
 
-`[todo_list]`
+`[todo-list]`
